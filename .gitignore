@@ -1,0 +1,18 @@
+# Password Safe sensitive files
+vault.key
+passwords.enc
+*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
