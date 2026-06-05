@@ -12,21 +12,24 @@ class PasswordSafeApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Password Safe - Secure Vault")
-        self.root.geometry("750x500")
+        self.root.geometry("900x600")  # Increased from 750x500 to 900x600
         
-        # Make window resizable
+        # Make window resizable and set minimum size
+        self.root.minsize(800, 500)
         self.root.grid_rowconfigure(1, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
         
-        # Initialize vault
+        # Initialize vault data first (before UI)
         self.vault = {}
         self.key_file = "vault.key"
         self.data_file = "passwords.enc"
         
-        self.init_vault()
+        # Set up UI first
         self.setup_menu()
         self.setup_ui()
-        self.load_passwords()
+        
+        # Then load passwords (after UI exists)
+        self.init_vault()
     
     def setup_menu(self):
         """Create menu bar"""
@@ -60,37 +63,36 @@ class PasswordSafeApp:
         top_frame.grid(row=0, column=0, sticky="ew", padx=10, pady=5)
         
         # Service
-        ttk.Label(top_frame, text="Service:").grid(row=0, column=0, padx=5)
-        self.service_entry = ttk.Entry(top_frame, width=20, font=("Arial", 10))
-        self.service_entry.grid(row=0, column=1, padx=5)
+        ttk.Label(top_frame, text="Service:").grid(row=0, column=0, padx=5, pady=5)
+        self.service_entry = ttk.Entry(top_frame, width=25, font=("Arial", 10))
+        self.service_entry.grid(row=0, column=1, padx=5, pady=5)
         
         # Username
-        ttk.Label(top_frame, text="Username:").grid(row=0, column=2, padx=5)
-        self.username_entry = ttk.Entry(top_frame, width=20, font=("Arial", 10))
-        self.username_entry.grid(row=0, column=3, padx=5)
+        ttk.Label(top_frame, text="Username:").grid(row=0, column=2, padx=5, pady=5)
+        self.username_entry = ttk.Entry(top_frame, width=25, font=("Arial", 10))
+        self.username_entry.grid(row=0, column=3, padx=5, pady=5)
         
         # Password
-        ttk.Label(top_frame, text="Password:").grid(row=0, column=4, padx=5)
+        ttk.Label(top_frame, text="Password:").grid(row=0, column=4, padx=5, pady=5)
         self.password_entry = ttk.Entry(top_frame, width=20, show="*", font=("Arial", 10))
-        self.password_entry.grid(row=0, column=5, padx=5)
+        self.password_entry.grid(row=0, column=5, padx=5, pady=5)
         
-        # Buttons row
+        # Buttons row - placed on a new row to ensure they're visible
         button_frame = ttk.Frame(top_frame)
-        button_frame.grid(row=0, column=6, columnspan=3, padx=10)
+        button_frame.grid(row=1, column=0, columnspan=8, pady=10)
         
         self.show_password_var = tk.BooleanVar()
-        ttk.Checkbutton(button_frame, text="Show", variable=self.show_password_var, 
-                       command=self.toggle_password).pack(side="left", padx=2)
+        ttk.Checkbutton(button_frame, text="Show Password", variable=self.show_password_var, 
+                       command=self.toggle_password).pack(side="left", padx=5)
         
-        # Three action buttons - smaller and grey
-        self.add_btn = ttk.Button(button_frame, text="Add/Update", command=self.add_password, width=10)
-        self.add_btn.pack(side="left", padx=2)
+        self.add_btn = ttk.Button(button_frame, text="Add/Update", command=self.add_password, width=12)
+        self.add_btn.pack(side="left", padx=5)
         
-        self.gen_btn = ttk.Button(button_frame, text="Generate", command=self.generate_and_fill, width=10)
-        self.gen_btn.pack(side="left", padx=2)
+        self.gen_btn = ttk.Button(button_frame, text="Generate Password", command=self.generate_and_fill, width=15)
+        self.gen_btn.pack(side="left", padx=5)
         
-        self.clear_btn = ttk.Button(button_frame, text="Clear", command=self.clear_entries, width=10)
-        self.clear_btn.pack(side="left", padx=2)
+        self.clear_btn = ttk.Button(button_frame, text="Clear Fields", command=self.clear_entries, width=12)
+        self.clear_btn.pack(side="left", padx=5)
         
         # === Middle Frame - Password List ===
         middle_frame = ttk.LabelFrame(self.root, text="Saved Passwords", padding="10")
@@ -114,7 +116,7 @@ class PasswordSafeApp:
         self.tree.heading("username", text="Username")
         self.tree.heading("created", text="Date Added")
         self.tree.column("service", width=200)
-        self.tree.column("username", width=200)
+        self.tree.column("username", width=250)
         self.tree.column("created", width=150)
         self.tree.grid(row=0, column=0, sticky="nsew")
         scrollbar.config(command=self.tree.yview)
@@ -139,7 +141,7 @@ class PasswordSafeApp:
         ttk.Label(bottom_frame, text="🔍 Search:").pack(side="left", padx=(20, 5))
         self.search_var = tk.StringVar()
         self.search_var.trace('w', lambda *args: self.search_passwords())
-        self.search_entry = ttk.Entry(bottom_frame, textvariable=self.search_var, width=20)
+        self.search_entry = ttk.Entry(bottom_frame, textvariable=self.search_var, width=25)
         self.search_entry.pack(side="left", padx=5)
         
         # Status bar
@@ -157,8 +159,9 @@ class PasswordSafeApp:
             with open(self.key_file, "wb") as f:
                 f.write(key)
             messagebox.showinfo("Welcome", "New vault created! Key file saved as 'vault.key'\nKeep this file safe!")
-        
-        if os.path.exists(self.data_file):
+            self.vault = {}
+            self.save_vault()
+        else:
             self.load_passwords()
     
     def load_passwords(self):
@@ -175,6 +178,10 @@ class PasswordSafeApp:
             
             self.refresh_list()
             self.update_status(f"Loaded {len(self.vault)} passwords")
+        except FileNotFoundError:
+            self.vault = {}
+            self.save_vault()
+            self.update_status("New vault created")
         except Exception as e:
             self.vault = {}
             self.update_status("No existing vault found or corrupted")
@@ -198,9 +205,11 @@ class PasswordSafeApp:
     
     def refresh_list(self):
         """Refresh the treeview with current passwords"""
+        # Clear existing items
         for item in self.tree.get_children():
             self.tree.delete(item)
         
+        # Add all passwords
         for service, data in sorted(self.vault.items()):
             self.tree.insert("", "end", values=(
                 service,
@@ -346,7 +355,7 @@ class PasswordSafeApp:
         """Open password generator dialog with length control"""
         dialog = tk.Toplevel(self.root)
         dialog.title("Password Generator")
-        dialog.geometry("400x280")
+        dialog.geometry("450x320")
         dialog.resizable(False, False)
         
         ttk.Label(dialog, text="Password Generator", font=("Arial", 14, "bold")).pack(pady=10)
@@ -374,7 +383,7 @@ class PasswordSafeApp:
         ttk.Checkbutton(options_frame, text="Symbols", variable=use_symbols).grid(row=1, column=1, padx=5)
         
         # Password display
-        password_display = tk.Text(dialog, height=3, width=40, font=("Courier", 10))
+        password_display = tk.Text(dialog, height=3, width=45, font=("Courier", 10))
         password_display.pack(pady=10)
         
         def generate_custom():
@@ -472,20 +481,16 @@ class PasswordSafeApp:
                            "• Search and filter\n"
                            "• CSV export (with security warning)\n"
                            "• Modern GUI with menu bar\n\n"
-                           "Created with Python & Tkinter\n"
-                           "GitHub: [Your Name]")
+                           "Created with Python & Tkinter")
     
     def update_status(self, message):
         """Update status bar"""
-        self.status_bar.config(text=f"  {message}")
-        self.root.after(3000, lambda: self.status_bar.config(text="  Ready"))
+        if hasattr(self, 'status_bar'):
+            self.status_bar.config(text=f"  {message}")
+            self.root.after(3000, lambda: self.status_bar.config(text="  Ready"))
 
 # Run the app
 if __name__ == "__main__":
     root = tk.Tk()
-    
-    # Optional: Set icon (if you have an .ico file)
-    # root.iconbitmap("icon.ico")
-    
     app = PasswordSafeApp(root)
     root.mainloop()
